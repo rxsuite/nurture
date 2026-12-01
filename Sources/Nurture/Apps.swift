@@ -281,9 +281,7 @@ enum Supabase {
 
 /// Runs the Vercel command-line tool with fixed arguments (never through a shell).
 enum VercelCLI {
-  private static var binary: String? {
-    ["/opt/homebrew/bin/vercel", "/usr/local/bin/vercel"].first(where: FileManager.default.isExecutableFile(atPath:))
-  }
+  private static var binary: String? { Tool.path("vercel") }
 
   private static func process(_ arguments: [String]) throws -> Process {
     guard let binary else { throw AppError("The Vercel command-line tool isn't installed.") }
@@ -292,7 +290,7 @@ enum VercelCLI {
     p.arguments = arguments
     p.currentDirectoryURL = FileManager.default.temporaryDirectory
     var env = ProcessInfo.processInfo.environment
-    env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+    env["PATH"] = Tool.searchPath
     p.environment = env
     return p
   }

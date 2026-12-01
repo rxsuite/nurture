@@ -35,9 +35,13 @@ private let card = Color(red: 0x23 / 255, green: 0x23 / 255, blue: 0x25 / 255)
       guard let model, Pref.bool("notchEnabled", true),
             point.y <= max(model.notch.height, 30),
             !model.hovering || abs(point.x - size.width / 2) <= model.notch.width / 2 else { return false }
+      // The RAM circle sits just right of the camera; clicking it opens the memory list.
+      let ram = point.x - size.width / 2 - model.notch.width / 2 - 5
+      let onRAM = !model.hovering && Pref.bool("notchVitals", true) && ram >= 0 && ram <= max(model.notch.height, 30) - 6
       model.pinned = false
       model.answer = nil
       model.toggleOpen()
+      if onRAM { model.memory = true }
       return true
     }
     p.contentView = host
@@ -100,6 +104,11 @@ private let card = Color(red: 0x23 / 255, green: 0x23 / 255, blue: 0x25 / 255)
     guard panel?.isKeyWindow == true, model.selected != nil else { return false }
     model.draft += (model.draft.isEmpty ? "" : " ") + text
     return true
+  }
+
+  func preview(_ moment: Moment) {
+    install()
+    model.show(moment)
   }
 
   func answer(question: String, answer: String, cards: [Apps.Card] = []) {
@@ -172,12 +181,19 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
 
 @MainActor private final class NotchModel: ObservableObject {
   @Published var notch = CGSize(width: 180, height: 24)
+  @Published var moment: Moment?
+  private var watcher = MomentWatcher()
+  func show(_ m: Moment) {
+    moment = m
+    DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { if self.moment?.id == m.id { self.moment = nil } }
+  }
   @Published var hardware = false
   @Published var hovering = false
   @Published var answer: (question: String, answer: String)?
   @Published var replyCards: [Apps.Card] = []
   @Published var alerts: [AgentAlert] = []
   @Published var tab = 1
+  @Published var memory = false
   @Published var selected: UUID? { didSet { if selected != oldValue { draft = ""; more = false; showPlan = false; reload() } } }
   @Published var draft = ""
   @Published var more = false
@@ -268,12 +284,14 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
     closing = false
     hovering = true
     selected = nil
+    memory = false
     tab = alerts.isEmpty ? 0 : 1
     if hovering { refresh() }
   }
 
   private func tick() {
     ticks += 1
+    if let m = watcher.check(), Pref.bool("notchMoments", true) { show(m) }
     readAgents()
     if ticks % 180 == 5 { checkDeploys() }
     // Keeps the brief ready, so asking for it is instant.
@@ -306,6 +324,7 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
       hovering = true
       tab = 1
       selected = nil
+      memory = false
     }
   }
 
@@ -344,6 +363,7 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
     alert.ask = q
     push(alert)
     tab = 1
+    memory = false
     selected = alert.id
     // Stays up while Claude is waiting on you.
     autoOpened = false
@@ -529,6 +549,7 @@ private struct NotchView: View {
   @AppStorage("notchBatteries") private var showBatteries = true
   @AppStorage("notchControls") private var showControls = true
   @AppStorage("notchToday") private var showToday = true
+  @AppStorage("notchVitals") private var showVitals = true
 
   var body: some View {
     content
@@ -544,6 +565,8 @@ private struct NotchView: View {
   }
 
   private var topHeight: CGFloat { max(model.notch.height, 30) }
+  /// Agent rings and vitals share one size, with 3pt of black above and below.
+  private var circleSize: CGFloat { topHeight - 6 }
 
   @ViewBuilder private var content: some View {
     if dictation.phase != .idle && model.selected == nil {
@@ -552,15 +575,18 @@ private struct NotchView: View {
       opened { glass { VStack(alignment: .leading, spacing: 10) { answerView(a.question, a.answer) }.padding(8).background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 20)) } }
     } else if enabled && model.hovering {
       opened {
-        if let a = model.alerts.first(where: { $0.id == model.selected }) { glass { detail(a) } }
+        if model.memory { glass { MemoryPanel() } }
+        else if let a = model.alerts.first(where: { $0.id == model.selected }) { glass { detail(a) } }
         else if model.tab == 0 { glass { homeGrid } }
         else if model.tab == 2 { glass { appGrid } }
         else { glass { agentList } }
         tabs
       }
+    } else if enabled, let m = model.moment {
+      MomentView(moment: m, camera: CGSize(width: model.notch.width, height: model.notch.height)).id(m.id)
     } else if enabled {
       // Idle: a thin glow under the camera, plus a ring per agent state. Click to open.
-      if model.alerts.isEmpty {
+      if model.alerts.isEmpty && !showVitals {
         VStack(spacing: 0) {
           // Solid, so it receives clicks; it sits over the camera housing.
           NotchShape().fill(model.hardware ? Color.black : .black.opacity(0.05)).frame(width: model.notch.width, height: topHeight)
@@ -568,13 +594,23 @@ private struct NotchView: View {
         }
       } else {
         VStack(spacing: 0) {
-          HStack(spacing: 6) {
-            ForEach([AgentState.needsYou, .working, .done], id: \.self) { ring($0) }
-            Spacer(minLength: 0)
+          // Agents on the left, this Mac's vitals on the right. Both wings are the same width, so the camera stays centred.
+          HStack(spacing: 0) {
+            HStack(spacing: 6) {
+              ForEach([AgentState.needsYou, .working, .done], id: \.self) { ring($0) }
+              Spacer(minLength: 0)
+            }
+            .padding(.leading, NotchShape.ear + 5)
+            .frame(width: wingWidth)
+            Color.clear.frame(width: model.notch.width)
+            HStack(spacing: 0) {
+              if showVitals { VitalsRow(size: circleSize) }
+              Spacer(minLength: 0)
+            }
+            .padding(.leading, 5)
+            .frame(width: wingWidth)
           }
-          .padding(.leading, NotchShape.ear + 5)
-          // Just wide enough that the rings sit right beside the camera; mirrored so it stays centred.
-          .frame(width: model.notch.width + 2 * ringsWidth, height: topHeight)
+          .frame(height: topHeight)
           .background(NotchShape().fill(.black))
           glow(34).padding(.vertical, 2)
         }
@@ -587,8 +623,8 @@ private struct NotchView: View {
   @ViewBuilder private func ring(_ state: AgentState) -> some View {
     let count = model.alerts.filter { $0.state == state }.count
     if count > 0 {
-      Text("\(count)").font(.system(size: 10, weight: .bold))
-        .frame(width: 19, height: 19)
+      Text("\(count)").font(.system(size: 11, weight: .bold))
+        .frame(width: circleSize, height: circleSize)
         .background { if state == .working { SpinningRing() } else { Circle().stroke(state.colour, lineWidth: 2) } }
         .shadow(color: state == .needsYou ? state.colour : .clear, radius: 5)
         .accessibilityLabel("\(count) \(state.label)")
@@ -597,7 +633,11 @@ private struct NotchView: View {
 
   private var ringsWidth: CGFloat {
     let n = CGFloat(Set(model.alerts.map(\.state)).count)
-    return NotchShape.ear + 5 + n * 19 + max(n - 1, 0) * 6 + 5
+    return NotchShape.ear + 5 + n * circleSize + max(n - 1, 0) * 6 + 5
+  }
+
+  private var wingWidth: CGFloat {
+    max(model.alerts.isEmpty ? 0 : ringsWidth, showVitals ? 5 + VitalsRow.width(circleSize) + 5 + NotchShape.ear : 0)
   }
 
   private func glow(_ width: CGFloat) -> some View {
@@ -619,7 +659,8 @@ private struct NotchView: View {
     Unfold(closing: model.closing) { VStack(spacing: 8) {
       HStack(spacing: 14) {
         ForEach([AgentState.needsYou, .working, .done], id: \.self) { ring($0) }
-        icon("house.fill", "Home") { model.selected = nil; model.tab = 0 }
+        icon("house.fill", "Home") { model.memory = false; model.selected = nil; model.tab = 0 }
+        icon("memorychip", "Memory") { model.selected = nil; model.memory = true }
         Spacer()
         icon(model.pinned ? "lock.fill" : "lock.open.fill", "Keep open") { model.pinned.toggle() }
       }
@@ -648,7 +689,7 @@ private struct NotchView: View {
   }
 
   private func tab(_ name: String, _ symbol: String, _ index: Int) -> some View {
-    Button { model.tab = index; model.selected = nil; if index == 2 { model.loadCards() } } label: {
+    Button { model.memory = false; model.tab = index; model.selected = nil; if index == 2 { model.loadCards() } } label: {
       Label(name, systemImage: symbol).font(.system(size: 11, weight: .semibold))
         .padding(.horizontal, 12).padding(.vertical, 5)
         .background(model.tab == index ? Color.white.opacity(0.18) : .clear, in: Capsule())
@@ -1128,7 +1169,7 @@ private struct NotchView: View {
 }
 
 /// Black shape that flares into the top edge of the screen and rounds off underneath.
-private struct NotchShape: Shape {
+struct NotchShape: Shape {
   static let ear: CGFloat = 8
   func path(in r: CGRect) -> Path {
     let e = Self.ear, c = min(18, r.height - e)

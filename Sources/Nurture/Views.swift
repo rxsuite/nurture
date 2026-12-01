@@ -22,7 +22,7 @@ private enum Theme {
 }
 
 private enum Pane: String, CaseIterable, Identifiable {
-  case dashboard = "Dashboard", polish = "Polish", memory = "Memory", agents = "Agents", notch = "Notch", apps = "Apps", ask = "Ask", settings = "Settings"
+  case dashboard = "Dashboard", polish = "Polish", memory = "Memory", agents = "Agents", notch = "Notch", fans = "Fans", apps = "Apps", ask = "Ask", settings = "Settings"
   var id: String { rawValue }
   var icon: String {
     switch self {
@@ -31,6 +31,7 @@ private enum Pane: String, CaseIterable, Identifiable {
     case .memory: "brain"
     case .agents: "terminal"
     case .notch: "rectangle.topthird.inset.filled"
+    case .fans: "fanblades"
     case .apps: "app.connected.to.app.below.fill"
     case .ask: "questionmark.bubble"
     case .settings: "gearshape"
@@ -61,6 +62,7 @@ struct RootView: View {
           case .memory: MemoryPane()
           case .agents: AgentsPane()
           case .notch: NotchPane()
+          case .fans: FansPane()
           case .apps: AppsPane()
           case .ask: AskPane()
           case .settings: SettingsPane()
@@ -130,6 +132,53 @@ private func note(_ s: String) -> some View {
 
 private func openPrivacy(_ anchor: String) {
   if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") { NSWorkspace.shared.open(url) }
+}
+
+// MARK: Fans
+
+private struct FansPane: View {
+  @ObservedObject private var fans = Fans.shared
+  @State private var confirm = false
+  @State private var battery = Vitals.batteryCelsius()
+  private let tick = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+  var body: some View {
+    Title(plain: "The", accent: "fans")
+    note("Set the fan speed yourself, or have it rise when the battery gets warm. Voice works too: hold Control and Option and say “set the fans to 4000” or “fans back to auto”.")
+    Card {
+      Text(fans.readings.isEmpty ? "No fans found on this Mac." : fans.readings.enumerated().map { "Fan \($0.offset + 1): \(Int($0.element.speed)) RPM" }.joined(separator: "    "))
+        .font(.system(size: 15, weight: .semibold).monospacedDigit())
+      if let battery { note("Battery \(Int(battery.rounded()))°C") }
+    }
+    .onReceive(tick) { _ in battery = Vitals.batteryCelsius() }
+    Card {
+      Toggle("Control the fans", isOn: Binding(get: { fans.enabled }, set: { on in if on { confirm = true } else { fans.turnOff() } }))
+        .disabled(fans.readings.isEmpty)
+      note("Off by default. Needs a helper with admin rights, which you approve in System Settings.")
+      if fans.needsApproval { note("Waiting for you to allow Nurture under System Settings → General → Login Items & Extensions.") }
+      if let problem = fans.problem { Text(problem).font(.callout).foregroundStyle(.red) }
+    }
+    .confirmationDialog("Turn on manual fan control?", isPresented: $confirm) {
+      Button("Turn on") { fans.turnOn() }
+    } message: {
+      Text("A low speed under heavy load can make your Mac run hot and wear it out. It uses undocumented hardware controls. Use at your own risk.")
+    }
+    if fans.enabled {
+      Card {
+        Toggle("Set the speed myself", isOn: Binding(get: { fans.speed > 0 }, set: { fans.speed = $0 ? Int(fans.range.lowerBound) : 0 }))
+        if fans.speed > 0 {
+          Slider(value: Binding(get: { Double(fans.speed) }, set: { fans.speed = Int($0) }), in: fans.range)
+          note("\(fans.speed) RPM")
+        }
+      }
+      Card {
+        Toggle("When the battery gets warm", isOn: $fans.ruleOn)
+        Stepper("At \(fans.degrees)°C", value: $fans.degrees, in: 25...55)
+        Stepper("Run the fans at \(fans.ruleSpeed) RPM", value: $fans.ruleSpeed, in: Int(fans.range.lowerBound)...Int(fans.range.upperBound), step: 100)
+      }
+      note("Speeds stay within the fans' own limits. macOS takes the fans back if the Mac runs hot, or if Nurture quits or stops responding.")
+    }
+  }
 }
 
 // MARK: Dashboard
@@ -351,6 +400,8 @@ private struct NotchPane: View {
   @AppStorage("notchBatteries") private var batteries = true
   @AppStorage("notchControls") private var controls = true
   @AppStorage("notchToday") private var today = true
+  @AppStorage("notchMoments") private var moments = true
+  @AppStorage("notchVitals") private var vitals = true
   @AppStorage("answerInNurture") private var answerHere = true
 
   var body: some View {
@@ -358,10 +409,17 @@ private struct NotchPane: View {
     note("A black shape at the top centre of the screen that opens when you click it or tap Command. Click elsewhere or press Esc to close it.")
     Card { Toggle("Show the notch", isOn: $enabled) }
     Card {
+      Toggle("Charging animations", isOn: $moments)
+      HStack {
+        Button("Preview charging") { Notch.shared.preview(Moment(kind: .charging, percent: MomentWatcher.power()?.percent ?? 80)) }
+      }
+    }
+    Card {
       Toggle("Answer Claude's questions in Nurture", isOn: $answerHere)
       note("Claude waits up to 2 minutes for your click here before showing its own question. “Answer in Claude” hands it back at once. Needs Connect on the Agents page.")
     }
     Card {
+      Toggle("Memory and battery temperature beside the camera", isOn: $vitals)
       Toggle("Now playing", isOn: $nowPlaying)
       Toggle("Batteries", isOn: $batteries)
       Toggle("Controls", isOn: $controls)

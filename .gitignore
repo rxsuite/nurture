@@ -4,3 +4,5 @@ dist/
 .neuron/
 Icon?
 .DS_Store
+release/cache/
+release/out/

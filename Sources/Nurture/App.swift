@@ -33,6 +33,7 @@ import ApplicationServices
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.setActivationPolicy(.regular)
     Notch.shared.install()
+    Fans.shared.start()
     Screenshots.shared.start()
     Dictation.shared.installHotkey()
     trusted = AXIsProcessTrusted()

@@ -3,8 +3,12 @@ import AppKit
 /// Runs a company's own command-line tool with fixed arguments (never through a shell).
 /// The tool keeps the sign-in; Nurture asks it for data only when needed.
 enum Tool {
+  /// The copies shipped inside the app (release builds) come first.
+  static let bundled = (Bundle.main.resourcePath ?? "") + "/tools/bin"
+  static let searchPath = bundled + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+
   static func path(_ name: String) -> String? {
-    ["/opt/homebrew/bin/", "/usr/local/bin/", FileManager.default.homeDirectoryForCurrentUser.path + "/.local/bin/"]
+    [bundled + "/", "/opt/homebrew/bin/", "/usr/local/bin/", FileManager.default.homeDirectoryForCurrentUser.path + "/.local/bin/"]
       .map { $0 + name }.first(where: FileManager.default.isExecutableFile(atPath:))
   }
 
@@ -18,7 +22,7 @@ enum Tool {
       p.arguments = arguments
       p.currentDirectoryURL = FileManager.default.temporaryDirectory
       var env = ProcessInfo.processInfo.environment
-      env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
+      env["PATH"] = searchPath
       p.environment = env
       p.standardOutput = out
       p.standardError = heard == nil ? FileHandle.nullDevice : out

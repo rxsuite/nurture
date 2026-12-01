@@ -26,6 +26,12 @@ struct Reply {
 /// Text from email or other services is read afterwards by a separate session that can't act.
 enum Assistant {
   static func run(_ request: String, memory: Memory) async -> Reply {
+    // Fixed words, so fans work without the model and nothing is guessed.
+    if let said = await Fans.shared.voice(request) { return Reply(text: said) }
+    if Tidy.wantsScreenshotsMoved(request) {
+      let desktop = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+      return Reply(text: Tidy.moveScreenshots(desktop: desktop))
+    }
     func card(_ name: String, _ lines: [String], empty: String) -> Reply {
       lines.isEmpty ? Reply(text: empty) : Reply(cards: [Apps.Card(name: name, detail: lines.joined(separator: "\n"))])
     }
@@ -39,7 +45,7 @@ enum Assistant {
       let now = Date().formatted(.iso8601.year().month().day().timeZone(separator: .omitted))
       let planner = LanguageModelSession(instructions: "Turn the request into one action. Today is \(Date().formatted(date: .complete, time: .shortened)) (\(now)). Leave unused fields empty.")
       let i = try await planner.respond(to: request, generating: Intent.self).content
-      switch i.action {
+      switch Tidy.allows(i.action, request) ? i.action : "answer" {
       case "unread_email": return Reply(text: try await summarise(request, Apps.emails("", unreadOnly: true), empty: "No unread email."))
       case "search_email": return Reply(text: try await summarise(request, Apps.emails(i.query, unreadOnly: false), empty: "No matching email."))
       case "today": return card("Calendar", try await Apps.events(), empty: "Nothing else today.")
@@ -64,7 +70,7 @@ enum Assistant {
         guard let start = f.date(from: i.start), start > Date().addingTimeInterval(-3600), !i.title.isEmpty else { return Reply(text: "Not added: I need a title and a clear time.") }
         return Reply(text: try await Apps.addEvent(title: i.title, start: start, minutes: min(max(i.minutes, 15), 480)))
       default:
-        let s = LanguageModelSession(instructions: "Answer briefly and plainly. About the person: \(memory.about) Their links: \(memory.links)")
+        let s = LanguageModelSession(instructions: "Answer briefly and plainly. You cannot do anything on this Mac or in other apps here: if asked to do something, say you can't do that yet, and never claim you did. About the person: \(memory.about) Their links: \(memory.links)")
         return Reply(text: try await s.respond(to: request).content)
       }
     } catch { return Reply(text: error.localizedDescription) }
