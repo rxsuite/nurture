@@ -250,6 +250,11 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
   @Published var cards: [Apps.Card] = []
   private var activity: NSObjectProtocol?
   @Published var track: Track?
+  @Published var lyricsOpen = false
+  func playerPosition() -> Double? {
+    guard let app = track?.app, let out = script(app, "return (player position) as integer") else { return nil }
+    return Double(out)
+  }
   @Published var batteries: [Battery] = []
   @Published var isMuted = false
   @Published var events: [Event] = []
@@ -950,6 +955,9 @@ private struct NotchView: View {
 
   private var homeGrid: some View {
     VStack(spacing: 8) {
+      if model.lyricsOpen, showPlaying, let t = model.track {
+        LyricsPanel(title: t.title, artist: t.artist, position: { model.playerPosition() }) { model.lyricsOpen = false }
+      }
       HStack(spacing: 8) {
         if showPlaying { music }
         if showBatteries { battery }
@@ -976,9 +984,16 @@ private struct NotchView: View {
       HStack(spacing: 10) {
         record
         VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: model.track?.title ?? "Nothing playing").font(.system(size: 12, weight: .bold)).lineLimit(1)
-          if let t = model.track {
-            Text(verbatim: t.artist).font(.system(size: 11)).foregroundStyle(muted).lineLimit(1)
+          // A button, because taps don't register reliably in a window that never takes focus.
+          Button { model.lyricsOpen.toggle() } label: {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: model.track?.title ?? "Nothing playing").font(.system(size: 12, weight: .bold)).lineLimit(1)
+              if let t = model.track { Text(verbatim: t.artist).font(.system(size: 11)).foregroundStyle(muted).lineLimit(1) }
+            }
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain).disabled(model.track == nil).help("Show lyrics")
+          if model.track != nil {
             HStack(spacing: 4) {
               icon("backward.fill", "Previous") { model.control("previous track") }
               icon("playpause.fill", "Play or pause") { model.control("playpause") }

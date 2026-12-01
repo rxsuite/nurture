@@ -4,6 +4,7 @@ A Mac app for dictation and for keeping an eye on Claude Code from the notch. Ea
 
 - Hold Control to talk; the words land where your cursor is. Speech is transcribed on your Mac.
 - Hold Control + Option to ask, or to rewrite selected text. Answers can be read aloud.
+- Optional lyrics for the song playing, from lrclib.net (off by default; sends the title and artist).
 - Claude Code sessions show in the notch, and you can answer their questions there.
 - Optional: mail and calendar, Vercel, Supabase, Cloudflare, Stripe, GitHub.
 

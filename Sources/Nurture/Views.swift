@@ -402,6 +402,7 @@ private struct NotchPane: View {
   @AppStorage("notchToday") private var today = true
   @AppStorage("notchMoments") private var moments = true
   @AppStorage("notchVitals") private var vitals = true
+  @AppStorage("lyrics") private var lyrics = false
   @AppStorage("answerInNurture") private var answerHere = true
 
   var body: some View {
@@ -421,6 +422,7 @@ private struct NotchPane: View {
     Card {
       Toggle("Memory and battery temperature beside the camera", isOn: $vitals)
       Toggle("Now playing", isOn: $nowPlaying)
+      Toggle("Lyrics (sends the song title and artist to lrclib.net)", isOn: $lyrics)
       Toggle("Batteries", isOn: $batteries)
       Toggle("Controls", isOn: $controls)
       Toggle("Today", isOn: $today)
