@@ -12,6 +12,6 @@
 <key>NSDesktopFolderUsageDescription</key><string>Nurture attaches your new screenshots to a dictation, and moves them into a folder when you ask.</string>
 <key>NSMicrophoneUsageDescription</key><string>Nurture listens only while you dictate, and turns speech into text on this Mac.</string>
 <key>NSSpeechRecognitionUsageDescription</key><string>Nurture turns your speech into text on this Mac.</string>
-<key>NSAppleEventsUsageDescription</key><string>Nurture reads and sends your mail when you ask, controls Spotify or Music, and switches dark mode.</string>
+<key>NSAppleEventsUsageDescription</key><string>Nurture reads and sends your mail, makes notes and reminders when you ask, controls Spotify or Music, and switches dark mode.</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>Nurture shows today's events in the notch.</string>
 </dict></plist>

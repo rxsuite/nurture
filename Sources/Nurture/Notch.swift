@@ -251,6 +251,7 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
   private var activity: NSObjectProtocol?
   @Published var track: Track?
   @Published var lyricsOpen = false
+  @Published var arranging = false
   func playerPosition() -> Double? {
     guard let app = track?.app, let out = script(app, "return (player position) as integer") else { return nil }
     return Double(out)
@@ -290,6 +291,7 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
       guard self.closing else { return }
       self.hovering = false
       self.closing = false
+      self.arranging = false
     }
   }
 
@@ -457,9 +459,10 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
 
   func refresh() {
     isMuted = Audio.muted
-    if Pref.bool("notchNowPlaying", true) { readTrack() }
-    if Pref.bool("notchBatteries", true) { readBatteries() }
-    if Pref.bool("notchToday", true) { readEvents() }
+    let shown = Board.list(UserDefaults.standard.string(forKey: "homeWidgets") ?? Board.standard)
+    if shown.contains(.music) { readTrack() }
+    if shown.contains(.battery) { readBatteries() }
+    if shown.contains(.today) { readEvents() }
     if tab == 2 { loadCards() }
   }
 
@@ -561,11 +564,8 @@ private struct NotchView: View {
   @ObservedObject private var dictation = Dictation.shared
   let resize: (CGSize) -> Void
   @AppStorage("notchEnabled") private var enabled = true
-  @AppStorage("notchNowPlaying") private var showPlaying = true
-  @AppStorage("notchBatteries") private var showBatteries = true
-  @AppStorage("notchControls") private var showControls = true
-  @AppStorage("notchToday") private var showToday = true
   @AppStorage("notchVitals") private var showVitals = true
+  @AppStorage("homeWidgets") private var widgets = Board.standard
 
   var body: some View {
     content
@@ -909,6 +909,22 @@ private struct NotchView: View {
   }
 
   /// A tile in the service's own colour, with its mark and a status dot.
+  private static let pages: [String: String] = [
+    "Vercel": "https://vercel.com/dashboard", "Supabase": "https://supabase.com/dashboard", "Cloudflare": "https://dash.cloudflare.com",
+    "Stripe": "https://dashboard.stripe.com", "GitHub": "https://github.com", "Hacker News": "https://news.ycombinator.com",
+  ]
+
+  /// Opens the service's own website in Safari. Mail and Calendar open their apps.
+  private static func openPage(_ name: String) {
+    if let address = pages[name], let url = URL(string: address) {
+      if let safari = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Safari") {
+        NSWorkspace.shared.open([url], withApplicationAt: safari, configuration: NSWorkspace.OpenConfiguration())
+      } else { NSWorkspace.shared.open(url) }
+    } else if name == "Mail" || name == "Calendar" {
+      NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/\(name).app"))
+    }
+  }
+
   private func appTile(_ c: Apps.Card) -> some View {
     let look = Self.looks[c.name] ?? ("sparkles", accent)
     let first = c.detail.split(separator: "\n").first.map(String.init) ?? ""
@@ -945,7 +961,11 @@ private struct NotchView: View {
         Text("Connect apps on Nurture's Apps page").font(.system(size: 12)).foregroundStyle(muted).frame(maxWidth: .infinity).padding(8)
       } else {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-          ForEach(model.cards) { appTile($0) }
+          ForEach(model.cards) { card in
+            // A button, because taps don't register reliably in a window that never takes focus.
+            Button { Self.openPage(card.name) } label: { appTile(card) }
+              .buttonStyle(.plain).accessibilityLabel("Open \(card.name)")
+          }
         }
       }
     }
@@ -955,21 +975,37 @@ private struct NotchView: View {
 
   private var homeGrid: some View {
     VStack(spacing: 8) {
-      if model.lyricsOpen, showPlaying, let t = model.track {
+      if model.lyricsOpen, Board.list(widgets).contains(.music), let t = model.track {
         LyricsPanel(title: t.title, artist: t.artist, position: { model.playerPosition() }) { model.lyricsOpen = false }
       }
-      HStack(spacing: 8) {
-        if showPlaying { music }
-        if showBatteries { battery }
-        if showControls { controls }
-      }
-      .frame(height: 96)
-      if showToday { today.frame(height: 84) }
-      if !showPlaying && !showBatteries && !showControls && !showToday {
-        Text("Nothing to show").foregroundStyle(muted)
+      WidgetBoard(saved: $widgets, editing: $model.arranging) { widget in
+        switch widget {
+        case .music: music
+        case .battery: battery
+        case .controls: controls
+        case .today: today
+        case .vitals: vitalsTile
+        case .fans: fansTile
+        }
       }
     }
     .font(.system(size: 11))
+  }
+
+  private var vitalsTile: some View {
+    tile { VitalsRow(size: 40) }.frame(width: 104)
+  }
+
+  private var fansTile: some View {
+    tile {
+      VStack(spacing: 3) {
+        Image(systemName: "fanblades").font(.system(size: 18))
+        Text(verbatim: Fans.shared.readings.isEmpty ? "No fans" : Fans.shared.readings.map { "\(Int($0.speed))" }.joined(separator: " · "))
+          .font(.system(size: 12, weight: .bold).monospacedDigit())
+        Text("Fans, RPM").foregroundStyle(muted)
+      }
+    }
+    .frame(width: 104)
   }
 
   private func tile(@ViewBuilder _ inner: () -> some View) -> some View {

@@ -34,6 +34,7 @@ import ApplicationServices
     NSApp.setActivationPolicy(.regular)
     Notch.shared.install()
     Fans.shared.start()
+    Voice.shared.warm()
     Screenshots.shared.start()
     Dictation.shared.installHotkey()
     trusted = AXIsProcessTrusted()

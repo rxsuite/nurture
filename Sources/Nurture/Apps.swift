@@ -46,7 +46,11 @@ enum Apps {
     }
     let (data, response) = try await URLSession.shared.data(for: r)
     let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-    guard (200..<300).contains(code) else { throw AppError("\(u.host ?? "Service") refused the request (\(code)).") }
+    guard (200..<300).contains(code) else {
+      // The service's own reason, when it gives one, so a refusal can be understood.
+      let reason = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["message"] as? String
+      throw AppError("\(u.host ?? "Service") refused the request (\(code))" + (reason.map { ": \(String($0.prefix(120)))" } ?? "."))
+    }
     return try JSONSerialization.jsonObject(with: data)
   }
 
@@ -269,8 +273,15 @@ enum Supabase {
   static func token() async throws -> String {
     guard let refresh = Keychain.get("supabase.refresh"), let id = Keychain.get("supabase.id"), let secret = Keychain.get("supabase.secret")
     else { throw AppError("Connect Supabase on the Apps page.") }
-    let r = try await Apps.call("https://api.supabase.com/v1/oauth/token", token: nil, method: "POST",
-      form: ["grant_type": "refresh_token", "refresh_token": refresh, "client_id": id, "client_secret": secret]) as? [String: Any]
+    let r: [String: Any]?
+    do {
+      r = try await Apps.call("https://api.supabase.com/v1/oauth/token", token: nil, method: "POST",
+        form: ["grant_type": "refresh_token", "refresh_token": refresh, "client_id": id, "client_secret": secret]) as? [String: Any]
+    } catch {
+      // Supabase no longer knows this sign-in, so it can't work again: forget it and ask for a fresh one.
+      disconnect()
+      throw AppError("Supabase sign-in expired. Connect it again on the Apps page.")
+    }
     guard let t = r?["access_token"] as? String else { throw AppError("Supabase sign-in expired. Connect again.") }
     if let next = r?["refresh_token"] as? String { Keychain.set("supabase.refresh", next) }
     return t

@@ -40,19 +40,39 @@ enum Tidy {
     return "Moved \(moved) of your screenshots and recordings into the Screenshots folder." + (failed > 0 ? " \(failed) couldn't be moved." : "")
   }
 
-  /// The model sometimes picks an unrelated action. It only runs if the request mentions that subject.
-  static func allows(_ action: String, _ request: String) -> Bool {
-    let mail = "e?mails?|inbox|messages?"
-    let subjects: [String: String] = [
+  private static let mail = "e?mails?|inbox|messages?"
+  private static let subjects: [String: String] = [
       "unread_email": mail, "search_email": mail, "send_email": mail + "|send|tell",
       "today": "today|calendar|schedule|diary|meetings?|events?|appointments?",
-      "add_event": "calendar|schedule|diary|meetings?|events?|appointments?|book|remind",
+      "add_event": "calendar|schedule|diary|meetings?|events?|appointments?|book",
       "deployments": "vercel|deploy\\w*|builds?", "redeploy": "re-?deploy\\w*|deploy\\w*",
       "projects": "supabase|projects?|databases?", "cloudflare": "cloudflare|workers?",
       "stripe": "stripe|revenue|sales|payments?|money|earn\\w*",
       "github": "git ?hub|pull requests?|prs?|repos?\\w*|issues?",
-      "hacker_news": "hacker news", "morning_brief": "brief\\w*|catch me up"]
+      "hacker_news": "hacker news", "morning_brief": "brief\\w*|catch me up",
+      "create_note": "notes?|list", "add_reminder": "remind\\w*", "open_app": "open|launch|start",
+      "web_search": "search|google|look up", "set_volume": "volume|louder|quieter|mute", "set_brightness": "bright\\w*|dim|darker",
+      "play_pause": "play|pause|resume|music|song", "screenshot": "screen ?shot|capture"]
+  /// The model sometimes picks an unrelated action. It only runs if the request mentions that subject.
+  static func allows(_ action: String, _ request: String) -> Bool {
     guard let words = subjects[action] else { return true }
     return request.lowercased().range(of: "\\b(\(words))\\b", options: .regularExpression) != nil
+  }
+
+  /// Every action whose subject the request mentions. None means it is plain conversation.
+  static func candidates(_ request: String) -> [String] {
+    let s = request.lowercased()
+    return subjects.keys.sorted().filter { s.range(of: "\\b(\(subjects[$0]!))\\b", options: .regularExpression) != nil }
+  }
+
+  /// Looking things up needs no planning: one clear subject and nothing that asks for a change.
+  static func readOnly(_ found: [String], _ asked: String) -> String? {
+    let changes = #"\b(send|add|schedule|book|create|make|remind\w*|re-?deploy\w*|open|set|play|pause|search|find|tell|reply|delete|merge|close|post|note|write)\b"#
+    guard asked.range(of: changes, options: .regularExpression) == nil else { return nil }
+    // These two only count when the request actually asks for a change, which was ruled out above.
+    let found = found.filter { !["add_event", "redeploy"].contains($0) }
+    if found.count == 1, ["today", "deployments", "projects", "cloudflare", "stripe", "github", "hacker_news"].contains(found[0]) { return found[0] }
+    if Set(found).isSubset(of: ["unread_email", "search_email", "send_email"]), asked.range(of: #"\b(unread|new|inbox)\b"#, options: .regularExpression) != nil { return "unread_email" }
+    return nil
   }
 }

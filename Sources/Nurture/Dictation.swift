@@ -78,7 +78,8 @@ enum Phase: Equatable { case idle, listening(ask: Bool), working, message(String
     // Audio is queued while the speech model starts, so the first words aren't lost.
     let (stream, sink) = AsyncStream<AVAudioPCMBuffer>.makeStream()
     var vocabulary = Store.shared.vocabulary
-    if Pref.bool("screenNames", true) { vocabulary += windowNames() }
+    // Names on screen help dictation; an ask doesn't need them, and reading them delays the first word.
+    if Pref.bool("screenNames", true), !ask { vocabulary += windowNames() }
     let words = vocabulary
     let session = Task.detached { () -> Transcription in
       let t = try await Transcription(language: Pref.language, vocabulary: words)
@@ -100,6 +101,7 @@ enum Phase: Equatable { case idle, listening(ask: Bool), working, message(String
     finishInput = { sink.finish() }
     started = Date()
     phase = .listening(ask: ask)
+    if ask { Assistant.prepare(memory: Store.shared.data.memory) }
     if !ask {
       let bundle = target?.bundleIdentifier ?? "", category = Category.of(bundle: bundle)
       Brain.prepare(level: isCode(bundle: bundle) ? .light : Store.shared.level(category), category: category, memory: Store.shared.data.memory)
@@ -144,10 +146,16 @@ enum Phase: Equatable { case idle, listening(ask: Bool), working, message(String
           return paste(new)
         }
         if ask {
-          let reply = await Assistant.run(raw, memory: memory)
+          var streamed = false, shownAt = Date.distantPast
+          let reply = await Assistant.run(raw, memory: memory) { text in
+            streamed = true
+            // The notch grows with the text, so it is redrawn a few times a second, not on every word.
+            if Date().timeIntervalSince(shownAt) > 0.15 { shownAt = Date(); Notch.shared.answer(question: raw, answer: text) }
+            Voice.shared.feed(text)
+          }
           Notch.shared.answer(question: raw, answer: reply.text, cards: reply.cards)
           // Un-muting has happened by now, so the reply can be heard.
-          Voice.shared.say(reply.spoken)
+          if streamed { Voice.shared.feed(reply.text, final: true) } else { Voice.shared.say(reply.spoken) }
           phase = .idle
           return
         }

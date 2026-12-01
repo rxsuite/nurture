@@ -396,10 +396,6 @@ private struct AgentsPane: View {
 
 private struct NotchPane: View {
   @AppStorage("notchEnabled") private var enabled = true
-  @AppStorage("notchNowPlaying") private var nowPlaying = true
-  @AppStorage("notchBatteries") private var batteries = true
-  @AppStorage("notchControls") private var controls = true
-  @AppStorage("notchToday") private var today = true
   @AppStorage("notchMoments") private var moments = true
   @AppStorage("notchVitals") private var vitals = true
   @AppStorage("lyrics") private var lyrics = false
@@ -421,11 +417,8 @@ private struct NotchPane: View {
     }
     Card {
       Toggle("Memory and battery temperature beside the camera", isOn: $vitals)
-      Toggle("Now playing", isOn: $nowPlaying)
+      note("Home page widgets: click and hold one in the notch to move, remove or add.")
       Toggle("Lyrics (sends the song title and artist to lrclib.net)", isOn: $lyrics)
-      Toggle("Batteries", isOn: $batteries)
-      Toggle("Controls", isOn: $controls)
-      Toggle("Today", isOn: $today)
     }
     .disabled(!enabled)
   }
