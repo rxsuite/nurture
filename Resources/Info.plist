@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Yappi</string>
+<key>CFBundleExecutable</key><string>Yappi</string>
+<key>CFBundleIdentifier</key><string>com.ollie.yappi</string>
+<key>CFBundleIconFile</key><string>Yappi</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.1.0</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
+<key>NSDesktopFolderUsageDescription</key><string>Yappi attaches your new screenshots to a dictation.</string>
+<key>NSMicrophoneUsageDescription</key><string>Yappi listens only while you dictate, and turns speech into text on this Mac.</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Yappi turns your speech into text on this Mac.</string>
+<key>NSAppleEventsUsageDescription</key><string>Yappi reads and sends your mail when you ask, controls Spotify or Music, and switches dark mode.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Yappi shows today's events in the notch.</string>
+</dict></plist>

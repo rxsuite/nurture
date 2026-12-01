@@ -1,0 +1,23 @@
+# Yappi
+
+A Mac app for dictation and for keeping an eye on Claude Code from the notch. Early, personal project; not affiliated with any other product.
+
+- Hold Control to talk; the words land where your cursor is. Speech is transcribed on your Mac.
+- Hold Control + Option to ask, or to rewrite selected text. Answers can be read aloud.
+- Claude Code sessions show in the notch, and you can answer their questions there.
+- Optional: mail and calendar, Vercel, Supabase, Cloudflare, Stripe, GitHub.
+
+## Needs
+macOS 26 or later, Apple silicon with Apple Intelligence for the clean-up and assistant, and Xcode.
+
+## Build
+```sh
+./build.sh
+open dist/Yappi.app
+```
+Allow Microphone and Accessibility when asked.
+
+## Read before using
+- **The assistant acts without asking.** It can send email, add events and redeploy a Vercel project from what it hears. A misheard word can do the wrong thing.
+- **Agents → Connect edits `~/.claude/settings.json`** (a backup is made). With it on, Claude Code waits up to two minutes for you to answer in Yappi.
+- Connected services are reached with your own sign-ins. No warranty; use at your own risk.
