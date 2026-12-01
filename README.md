@@ -21,3 +21,6 @@ Allow Microphone and Accessibility when asked.
 - **The assistant acts without asking.** It can send email, add events and redeploy a Vercel project from what it hears. A misheard word can do the wrong thing.
 - **Agents → Connect edits `~/.claude/settings.json`** (a backup is made). With it on, Claude Code waits up to two minutes for you to answer in Yappi.
 - Connected services are reached with your own sign-ins. No warranty; use at your own risk.
+
+## Licence
+Copyright (C) 2026 rxsuite. Free software under the GNU General Public License, version 3 only; see [LICENSE](LICENSE). It comes with no warranty.

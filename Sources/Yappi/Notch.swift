@@ -851,20 +851,44 @@ private struct NotchView: View {
     }
   }
 
+  /// A tile in the service's own colour, with its mark and a status dot.
+  private func appTile(_ c: Apps.Card) -> some View {
+    let look = Self.looks[c.name] ?? ("sparkles", accent)
+    let first = c.detail.split(separator: "\n").first.map(String.init) ?? ""
+    let bad = first.hasPrefix("Failed") || first.contains("refused") || first.contains("didn't")
+    return VStack(alignment: .leading, spacing: 7) {
+      HStack(spacing: 8) {
+        Image(systemName: look.0).font(.system(size: 13, weight: .bold))
+          .foregroundStyle(c.name == "Vercel" || c.name == "GitHub" ? Color.white : .black)
+          .frame(width: 28, height: 28)
+          .background(c.name == "Vercel" ? Color.black : c.name == "GitHub" ? Color(red: 0.43, green: 0.32, blue: 0.78) : look.1,
+                      in: RoundedRectangle(cornerRadius: 8))
+          .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.25)))
+        Text(c.name).font(.system(size: 12, weight: .bold))
+        Spacer()
+        Circle().fill(bad ? AgentState.needsYou.colour : AgentState.done.colour).frame(width: 7, height: 7)
+          .shadow(color: bad ? AgentState.needsYou.colour : .clear, radius: 4)
+      }
+      Text(verbatim: c.detail).font(.system(size: 11)).foregroundStyle(bad ? AgentState.needsYou.colour : ink.opacity(0.75)).lineLimit(3)
+      Spacer(minLength: 0)
+    }
+    .padding(10)
+    .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+    .background {
+      let tint = c.name == "Vercel" ? Color.white : c.name == "GitHub" ? Color(red: 0.55, green: 0.42, blue: 0.95) : look.1
+      RoundedRectangle(cornerRadius: 16).fill(.black.opacity(0.6))
+      RoundedRectangle(cornerRadius: 16).fill(LinearGradient(colors: [tint.opacity(c.name == "Vercel" ? 0.14 : 0.3), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
+      RoundedRectangle(cornerRadius: 16).stroke(tint.opacity(0.35))
+    }
+  }
+
   private var appGrid: some View {
     Group {
       if model.cards.isEmpty {
         Text("Connect apps on Yappi's Apps page").font(.system(size: 12)).foregroundStyle(muted).frame(maxWidth: .infinity).padding(8)
       } else {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-          ForEach(model.cards) { c in
-            VStack(alignment: .leading, spacing: 4) {
-              Text(c.name).font(.system(size: 12, weight: .bold))
-              Text(verbatim: c.detail).font(.system(size: 11)).foregroundStyle(muted).lineLimit(3)
-            }
-            .padding(10).frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
-            .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 16))
-          }
+          ForEach(model.cards) { appTile($0) }
         }
       }
     }
