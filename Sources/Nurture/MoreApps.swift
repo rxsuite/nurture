@@ -1,7 +1,7 @@
 import AppKit
 
 /// Runs a company's own command-line tool with fixed arguments (never through a shell).
-/// The tool keeps the sign-in; Yappi asks it for data only when needed.
+/// The tool keeps the sign-in; Nurture asks it for data only when needed.
 enum Tool {
   static func path(_ name: String) -> String? {
     ["/opt/homebrew/bin/", "/usr/local/bin/", FileManager.default.homeDirectoryForCurrentUser.path + "/.local/bin/"]
@@ -46,7 +46,7 @@ enum Tool {
   }
 }
 
-/// Cloudflare, signed in through Wrangler. Yappi only lists things.
+/// Cloudflare, signed in through Wrangler. Nurture only lists things.
 enum Cloudflare {
   static var connected: Bool { UserDefaults.standard.bool(forKey: "cloudflareConnected") }
 
@@ -75,7 +75,7 @@ enum Cloudflare {
   }
 }
 
-/// Stripe, signed in through the Stripe tool. Read only: balance and recent payments. Yappi never moves money.
+/// Stripe, signed in through the Stripe tool. Read only: balance and recent payments. Nurture never moves money.
 enum Stripe {
   static var connected: Bool { UserDefaults.standard.bool(forKey: "stripeConnected") }
 

@@ -45,7 +45,7 @@ struct RootView: View {
   var body: some View {
     HStack(spacing: 0) {
       VStack(alignment: .leading, spacing: 4) {
-        Text("Yappi").font(.system(size: 20, weight: .heavy)).padding(.horizontal, 12).padding(.bottom, 14)
+        Text("Nurture").font(.system(size: 20, weight: .heavy)).padding(.horizontal, 12).padding(.bottom, 14)
         ForEach(Pane.allCases.filter { $0 != .settings }) { item($0) }
         Spacer()
         item(.settings)
@@ -164,14 +164,14 @@ private struct DashboardPane: View {
     Title(plain: "Hello,", accent: first)
 
     if !micOK {
-      banner("Yappi needs the microphone to hear you.", button: "Allow microphone") {
+      banner("Nurture needs the microphone to hear you.", button: "Allow microphone") {
         if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
           AVCaptureDevice.requestAccess(for: .audio) { _ in }
         } else { openPrivacy("Privacy_Microphone") }
       }
     }
     if !axOK {
-      banner("Accessibility lets Yappi hear the Control key everywhere and paste for you.", button: "Allow Accessibility") {
+      banner("Accessibility lets Nurture hear the Control key everywhere and paste for you.", button: "Allow Accessibility") {
         _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
         openPrivacy("Privacy_Accessibility")
       }
@@ -290,7 +290,7 @@ private struct MemoryPane: View {
   @ObservedObject private var store = Store.shared
 
   var body: some View {
-    Title(plain: "What Yappi", accent: "remembers")
+    Title(plain: "What Nurture", accent: "remembers")
     note("Stored on this Mac. Only Apple's on-device model reads it.")
     field("About you", "Used when answering your questions.", $store.data.memory.about)
     field("People", "Names to spell correctly, separated by commas or new lines.", $store.data.memory.people)
@@ -328,8 +328,8 @@ private struct AgentsPane: View {
         .confirmationDialog(connected ? "Disconnect Claude Code?" : "Connect Claude Code?", isPresented: $confirm) {
           Button(connected ? "Disconnect" : "Connect") { toggle() }
         } message: {
-          Text(connected ? "Yappi's hooks will be removed from ~/.claude/settings.json."
-                         : "Yappi will back up ~/.claude/settings.json, then add its hooks to it.")
+          Text(connected ? "Nurture's hooks will be removed from ~/.claude/settings.json."
+                         : "Nurture will back up ~/.claude/settings.json, then add its hooks to it.")
         }
       if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
     }
@@ -351,14 +351,14 @@ private struct NotchPane: View {
   @AppStorage("notchBatteries") private var batteries = true
   @AppStorage("notchControls") private var controls = true
   @AppStorage("notchToday") private var today = true
-  @AppStorage("answerInYappi") private var answerHere = true
+  @AppStorage("answerInNurture") private var answerHere = true
 
   var body: some View {
     Title(plain: "The", accent: "notch")
     note("A black shape at the top centre of the screen that opens when you click it or tap Command. Click elsewhere or press Esc to close it.")
     Card { Toggle("Show the notch", isOn: $enabled) }
     Card {
-      Toggle("Answer Claude's questions in Yappi", isOn: $answerHere)
+      Toggle("Answer Claude's questions in Nurture", isOn: $answerHere)
       note("Claude waits up to 2 minutes for your click here before showing its own question. “Answer in Claude” hands it back at once. Needs Connect on the Agents page.")
     }
     Card {
@@ -383,7 +383,7 @@ private struct AppsPane: View {
     note("Sign in through your browser. No tokens to copy.")
     if !status.isEmpty { note(status) }
     Group {
-      linkCard("Vercel", connected: Apps.vercel, note: "Yappi can list deployments and redeploy.",
+      linkCard("Vercel", connected: Apps.vercel, note: "Nurture can list deployments and redeploy.",
                connect: { try await VercelCLI.login() }, disconnect: { UserDefaults.standard.removeObject(forKey: "vercelConnected") })
       linkCard("Supabase", connected: Apps.supabase, note: "Read only: your organisations and projects.",
                connect: { try await Supabase.connect() }, disconnect: { Supabase.disconnect() })
@@ -396,7 +396,7 @@ private struct AppsPane: View {
           Text("npm i -g @stripe/cli").font(.system(.body, design: .monospaced)).textSelection(.enabled)
         }
       } else {
-        linkCard("Stripe", connected: Stripe.connected, note: "Read only: balance and recent payments. Yappi never moves money.",
+        linkCard("Stripe", connected: Stripe.connected, note: "Read only: balance and recent payments. Nurture never moves money.",
                  connect: { try await Stripe.login { code in Task { @MainActor in status = "Check this pairing code matches in your browser: \(code)" } } },
                  disconnect: { UserDefaults.standard.removeObject(forKey: "stripeConnected") })
       }
@@ -420,7 +420,7 @@ private struct AppsPane: View {
           note(accounts.isEmpty ? "Connected." : "Connected: \(accounts.joined(separator: ", "))")
           Button("Disconnect") { UserDefaults.standard.removeObject(forKey: "mailConnected"); accounts = []; refresh += 1 }
         } else {
-          note("After adding an account above, press this and allow Yappi to control Mail.")
+          note("After adding an account above, press this and allow Nurture to control Mail.")
           Button("Connect Mail") {
             Task {
               do {
@@ -432,7 +432,7 @@ private struct AppsPane: View {
             }
           }
         }
-        note("Calendars from the same accounts work too; Yappi asks for Calendar access the first time.")
+        note("Calendars from the same accounts work too; Nurture asks for Calendar access the first time.")
       }
     }
     .id(refresh)
@@ -480,7 +480,7 @@ private struct AskPane: View {
     Card {
       Toggle("Read answers aloud", isOn: $speak)
       note("Uses your Mac's own voices. For a more natural one, download a Premium voice in System Settings → Accessibility → Read & Speak → System voice.")
-      Button("Hear it") { Voice.shared.say("Hello, I'm Yappi. This is how I sound.") }
+      Button("Hear it") { Voice.shared.say("Hello, I'm Nurture. This is how I sound.") }
     }
     Card {
       Text("Rewrite by voice").font(.headline)
@@ -562,7 +562,7 @@ private struct SettingsPane: View {
     } catch { loginError = error.localizedDescription }
     atLogin = SMAppService.mainApp.status == .enabled
     if on && SMAppService.mainApp.status == .requiresApproval {
-      loginError = "Approve Yappi in System Settings, under Login Items."
+      loginError = "Approve Nurture in System Settings, under Login Items."
       SMAppService.openSystemSettingsLoginItems()
     }
   }

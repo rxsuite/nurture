@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Yappi's spoken replies, using the Mac's own voices (free, on device).
+/// Nurture's spoken replies, using the Mac's own voices (free, on device).
 @MainActor final class Voice {
   static let shared = Voice()
   private let synth = AVSpeechSynthesizer()

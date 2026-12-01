@@ -1,14 +1,14 @@
 import AppKit
 import Security
 
-/// Lets you answer Claude's questions in Yappi, with the Claude window closed or hidden.
+/// Lets you answer Claude's questions in Nurture, with the Claude window closed or hidden.
 ///
-/// Claude Code runs `Yappi --claude-question` before it shows a question. That helper passes the
-/// question to the running app over a private local socket and waits for your click. If Yappi isn't
+/// Claude Code runs `Nurture --claude-question` before it shows a question. That helper passes the
+/// question to the running app over a private local socket and waits for your click. If Nurture isn't
 /// running, you don't answer in time, or you choose "Answer in Claude", the helper prints nothing
 /// and Claude shows its own question as usual.
 ///
-/// An answer can only come from the real Yappi app: the helper checks the code signature of whatever
+/// An answer can only come from the real Nurture app: the helper checks the code signature of whatever
 /// is on the other end of the socket before believing it. Nothing is read from files, and there is no
 /// command that answers a question.
 enum AskLink {
@@ -45,7 +45,7 @@ enum AskLink {
   }
 
   /// True only if the other end is this same signed app.
-  private static func isYappi(_ fd: Int32) -> Bool {
+  private static func isNurture(_ fd: Int32) -> Bool {
     var token = audit_token_t()
     var size = socklen_t(MemoryLayout<audit_token_t>.size)
     guard getsockopt(fd, 0 /* SOL_LOCAL */, 0x006 /* LOCAL_PEERTOKEN */, &token, &size) == 0 else { return false }
@@ -71,7 +71,7 @@ enum AskLink {
     guard fd >= 0 else { return }
     defer { close(fd) }
     var a = address(socketPath)
-    guard withAddress(&a, { connect(fd, $0, $1) }) == 0, isYappi(fd) else { return }
+    guard withAddress(&a, { connect(fd, $0, $1) }) == 0, isNurture(fd) else { return }
     var limit = timeval(tv_sec: wait, tv_usec: 0)
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
     writeLine(fd, line)

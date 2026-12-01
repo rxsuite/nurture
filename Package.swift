@@ -1,7 +1,7 @@
 // swift-tools-version:6.2
 import PackageDescription
 let package = Package(
-  name: "Yappi",
+  name: "Nurture",
   platforms: [.macOS("26.0")],
-  targets: [.executableTarget(name: "Yappi", swiftSettings: [.swiftLanguageMode(.v5)])]
+  targets: [.executableTarget(name: "Nurture", swiftSettings: [.swiftLanguageMode(.v5)])]
 )

@@ -50,7 +50,7 @@ enum Apps {
     return try JSONSerialization.jsonObject(with: data)
   }
 
-  // MARK: Vercel, through its own command-line tool, which keeps the sign-in. Yappi never sees it.
+  // MARK: Vercel, through its own command-line tool, which keeps the sign-in. Nurture never sees it.
 
   static func deployments() async throws -> [[String: Any]] {
     guard vercel else { throw AppError("Connect Vercel on the Apps page.") }
@@ -121,7 +121,7 @@ enum Apps {
 
   private static func store() async throws -> EKEventStore {
     if EKEventStore.authorizationStatus(for: .event) != .fullAccess {
-      guard try await EKEventStore().requestFullAccessToEvents() else { throw AppError("Allow Yappi to use Calendar in System Settings.") }
+      guard try await EKEventStore().requestFullAccessToEvents() else { throw AppError("Allow Nurture to use Calendar in System Settings.") }
     }
     return EKEventStore()
   }
@@ -238,17 +238,17 @@ enum OAuth {
   }
 }
 
-/// Link sign-in. Yappi registers itself with Supabase on first use and asks only to read organisations and projects.
+/// Link sign-in. Nurture registers itself with Supabase on first use and asks only to read organisations and projects.
 enum Supabase {
   private static let port: UInt16 = 54533
 
   static func connect() async throws {
     let redirect = "http://127.0.0.1:\(port)/callback"
     let app = try await Apps.call("https://api.supabase.com/platform/oauth/apps/register", token: nil, method: "POST", json: [
-      "client_name": "Yappi", "redirect_uris": [redirect], "grant_types": ["authorization_code", "refresh_token"],
+      "client_name": "Nurture", "redirect_uris": [redirect], "grant_types": ["authorization_code", "refresh_token"],
       "response_types": ["code"], "token_endpoint_auth_method": "client_secret_post",
     ]) as? [String: Any]
-    guard let id = app?["client_id"] as? String, let secret = app?["client_secret"] as? String else { throw AppError("Supabase didn't accept Yappi.") }
+    guard let id = app?["client_id"] as? String, let secret = app?["client_secret"] as? String else { throw AppError("Supabase didn't accept Nurture.") }
     let reply = try await OAuth.authorize(port: port) { redirect, state, challenge in
       var c = URLComponents(string: "https://api.supabase.com/v1/oauth/authorize")!
       c.queryItems = [
@@ -366,7 +366,7 @@ enum MailApp {
       DispatchQueue.global().asyncAfter(deadline: .now() + 60, execute: stop)
       let data = out.fileHandleForReading.readDataToEndOfFile()
       p.waitUntilExit(); stop.cancel()
-      guard p.terminationStatus == 0 else { throw AppError("Mail didn't answer. Allow Yappi to control Mail in System Settings → Privacy → Automation.") }
+      guard p.terminationStatus == 0 else { throw AppError("Mail didn't answer. Allow Nurture to control Mail in System Settings → Privacy → Automation.") }
       return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .newlines)
     }.value
   }

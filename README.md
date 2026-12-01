@@ -1,4 +1,4 @@
-# Yappi
+# Nurture
 
 A Mac app for dictation and for keeping an eye on Claude Code from the notch. Early, personal project; not affiliated with any other product.
 
@@ -13,13 +13,13 @@ macOS 26 or later, Apple silicon with Apple Intelligence for the clean-up and as
 ## Build
 ```sh
 ./build.sh
-open dist/Yappi.app
+open dist/Nurture.app
 ```
 Allow Microphone and Accessibility when asked.
 
 ## Read before using
 - **The assistant acts without asking.** It can send email, add events and redeploy a Vercel project from what it hears. A misheard word can do the wrong thing.
-- **Agents → Connect edits `~/.claude/settings.json`** (a backup is made). With it on, Claude Code waits up to two minutes for you to answer in Yappi.
+- **Agents → Connect edits `~/.claude/settings.json`** (a backup is made). With it on, Claude Code waits up to two minutes for you to answer in Nurture.
 - Connected services are reached with your own sign-ins. No warranty; use at your own risk.
 
 ## Licence

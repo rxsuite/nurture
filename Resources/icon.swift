@@ -1,5 +1,5 @@
 import AppKit
-// Yappi mark: a flat, angular Y whose left arm is a shout wedge, with two voice bars. Run: swift Resources/icon.swift <out.png>
+// Nurture mark: a flat, angular N with a voice bar. Run: swift Resources/icon.swift <out.png>
 let image = NSImage(size: NSSize(width: 1024, height: 1024), flipped: false) { _ in
   let ink = NSColor(red: 0.04, green: 0.05, blue: 0.10, alpha: 1), blue = NSColor(red: 0.57, green: 0.67, blue: 0.91, alpha: 1)
   blue.setFill()
@@ -9,9 +9,8 @@ let image = NSImage(size: NSSize(width: 1024, height: 1024), flipped: false) { _
     p.dropFirst().forEach { b.line(to: NSPoint(x: $0.0, y: $0.1)) }; b.close(); b.fill()
   }
   ink.setFill()
-  shape([(210, 770), (370, 770), (470, 570), (575, 770), (725, 770), (540, 440), (540, 230), (400, 230), (400, 440)])
-  shape([(655, 520), (720, 560), (720, 310), (655, 310)])
-  shape([(770, 640), (835, 680), (835, 310), (770, 310)])
+  shape([(230, 250), (230, 770), (360, 770), (540, 490), (540, 770), (670, 770), (670, 250), (540, 250), (360, 530), (360, 250)])
+  shape([(720, 520), (780, 558), (780, 310), (720, 310)])
   return true
 }
 let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1024, pixelsHigh: 1024, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!

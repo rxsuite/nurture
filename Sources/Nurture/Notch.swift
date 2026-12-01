@@ -338,7 +338,7 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
   // MARK: Claude's questions
 
   func asked(_ q: AskLink.Pending) {
-    guard Pref.bool("notchEnabled", true), Pref.bool("answerInYappi", true) else { return AskLink.reply(q.id, nil) }
+    guard Pref.bool("notchEnabled", true), Pref.bool("answerInNurture", true) else { return AskLink.reply(q.id, nil) }
     var alert = AgentAlert(title: clean(q.folder, 60), detail: clean(q.questions[0].text, 300), state: .needsYou,
                            session: q.session, transcript: q.transcript, info: SessionInfo.read(q.transcript))
     alert.ask = q
@@ -885,7 +885,7 @@ private struct NotchView: View {
   private var appGrid: some View {
     Group {
       if model.cards.isEmpty {
-        Text("Connect apps on Yappi's Apps page").font(.system(size: 12)).foregroundStyle(muted).frame(maxWidth: .infinity).padding(8)
+        Text("Connect apps on Nurture's Apps page").font(.system(size: 12)).foregroundStyle(muted).frame(maxWidth: .infinity).padding(8)
       } else {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
           ForEach(model.cards) { appTile($0) }
@@ -1185,7 +1185,7 @@ private struct Shimmer: View {
   }
 }
 
-/// Claude Code hooks that drop each alert into Yappi's folder.
+/// Claude Code hooks that drop each alert into Nurture's folder.
 enum Agents {
   private static let events = ["Notification", "Stop", "UserPromptSubmit", "PreToolUse", "PostToolUse"]
   /// The tool events are only wanted for Claude's questions.
@@ -1199,7 +1199,7 @@ enum Agents {
   }
 
   private struct Invalid: LocalizedError {
-    var errorDescription: String? { "~/.claude/settings.json isn't in the expected JSON format, so Yappi left it alone." }
+    var errorDescription: String? { "~/.claude/settings.json isn't in the expected JSON format, so Nurture left it alone." }
   }
 
   /// nil when there is no file; throws when it exists but can't be understood.
@@ -1219,10 +1219,10 @@ enum Agents {
 
   private static func isOurs(_ hook: Any) -> Bool {
     let c = (hook as? [String: Any])?["command"] as? String ?? ""
-    return c.contains(marker) || (c.contains("Yappi.app/") && c.contains(AskLink.flag))
+    return c.contains(marker) || ((c.contains("Yappi.app/") || c.contains("Nurture.app/")) && c.contains(AskLink.flag))
   }
 
-  /// Removes only Yappi's commands, dropping a group or key only if that left it empty.
+  /// Removes only Nurture's commands, dropping a group or key only if that left it empty.
   private static func stripped(_ root: [String: Any]) -> [String: Any] {
     guard var hooks = root["hooks"] as? [String: Any] else { return root }
     var removed = false
@@ -1264,7 +1264,7 @@ enum Agents {
     guard let root = try? read() else { return false }
     // An older connection without the question link counts as not connected.
     let linked = ((root["hooks"] as? [String: Any])?["PreToolUse"] as? [[String: Any]] ?? []).contains {
-      ($0["hooks"] as? [[String: Any]] ?? []).contains { ($0["command"] as? String)?.contains(AskLink.flag) == true }
+      ($0["hooks"] as? [[String: Any]] ?? []).contains { $0["command"] as? String == askCommand }
     }
     return linked && events.allSatisfy { has(root, $0) }
   }
@@ -1272,7 +1272,7 @@ enum Agents {
   static func connect() throws {
     let fm = FileManager.default
     let old = try read()
-    // Keep the backup from before Yappi: don't replace it when reconnecting.
+    // Keep the backup from before Nurture: don't replace it when reconnecting.
     if let old {
       let backup = file.deletingLastPathComponent().appendingPathComponent("settings.json.yappi.backup")
       if !events.contains(where: { has(old, $0) }) || !fm.fileExists(atPath: backup.path) {

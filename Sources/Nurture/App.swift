@@ -7,9 +7,9 @@ import ApplicationServices
     let args = CommandLine.arguments
     // Run by Claude Code before it asks you something; see AskLink.
     if args.contains(AskLink.flag) { AskLink.helper(); exit(0) }
-    guard let i = args.firstIndex(of: "--transcribe") else { return YappiApp.main() }
+    guard let i = args.firstIndex(of: "--transcribe") else { return NurtureApp.main() }
     guard args.count > i + 1 else {
-      FileHandle.standardError.write(Foundation.Data("usage: Yappi --transcribe <file>\n".utf8))
+      FileHandle.standardError.write(Foundation.Data("usage: Nurture --transcribe <file>\n".utf8))
       exit(2)
     }
     let url = URL(fileURLWithPath: args[i + 1])
@@ -53,14 +53,14 @@ import ApplicationServices
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 
-struct YappiApp: App {
+struct NurtureApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
   var body: some Scene {
-    Window("Yappi", id: "main") { RootView() }
+    Window("Nurture", id: "main") { RootView() }
       .windowStyle(.hiddenTitleBar)
       .defaultSize(width: 1280, height: 820)
-    MenuBarExtra("Yappi", systemImage: "waveform") { MenuItems() }
+    MenuBarExtra("Nurture", systemImage: "waveform") { MenuItems() }
   }
 }
 
@@ -68,12 +68,12 @@ private struct MenuItems: View {
   @Environment(\.openWindow) private var openWindow
 
   var body: some View {
-    Button("Open Yappi") {
+    Button("Open Nurture") {
       openWindow(id: "main")
       NSApp.activate()
     }
     Button("Paste last dictation") { Dictation.shared.pasteLast() }
     Divider()
-    Button("Quit Yappi") { NSApp.terminate(nil) }
+    Button("Quit Nurture") { NSApp.terminate(nil) }
   }
 }

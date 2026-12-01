@@ -16,7 +16,7 @@ final class Transcription {
     let t = SpeechTranscriber(locale: locale, preset: .transcription)
     if let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) { try await request.downloadAndInstall() }
     guard let f = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]) else {
-      throw NSError(domain: "Yappi", code: 1, userInfo: [NSLocalizedDescriptionKey: "No speech model for \(language)"])
+      throw NSError(domain: "Nurture", code: 1, userInfo: [NSLocalizedDescriptionKey: "No speech model for \(language)"])
     }
     format = f
     transcriber = t
