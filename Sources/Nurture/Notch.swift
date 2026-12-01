@@ -203,6 +203,16 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
   func reload() {
     guard let i = alerts.firstIndex(where: { $0.id == selected }), let info = SessionInfo.read(alerts[i].transcript) else { return }
     alerts[i].info = info
+    readAt = Self.changed(alerts[i].transcript)
+  }
+  private var readAt: Date?
+  private static func changed(_ path: String) -> Date? {
+    (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+  }
+  /// The open card follows the session as it works, but only re-reads the log when it has grown.
+  private func follow() {
+    guard hovering, let a = alerts.first(where: { $0.id == selected }), Self.changed(a.transcript) != readAt else { return }
+    reload()
   }
 
   func step(_ by: Int) {
@@ -293,6 +303,7 @@ private struct Event: Identifiable { let id = UUID(); let title: String; let tim
     ticks += 1
     if let m = watcher.check(), Pref.bool("notchMoments", true) { show(m) }
     readAgents()
+    if ticks % 2 == 0 { follow() }
     if ticks % 180 == 5 { checkDeploys() }
     // Keeps the brief ready, so asking for it is instant.
     if ticks % 240 == 3 { Task { _ = await Briefing.cards(maxAge: 200) } }
