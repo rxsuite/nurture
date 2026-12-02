@@ -7,3 +7,9 @@ Icon?
 release/cache/
 release/out/
 .wrangler/
+
+# Private project docs (never publish)
+UI-UX Brief/
+essential docs/
+CLAUDE.md
+release/notes.md
